@@ -15,9 +15,9 @@ variable "TOFU_VERSION" {
 // kubectl versions to bundle alongside tofu
 variable "KUBECTL_VERSIONS" {
   default = [
-    "v1.33.10", # renovate: datasource=docker depName=docker.io/library/kubectl
-    "v1.34.6", # renovate: datasource=docker depName=docker.io/library/kubectl
-    "v1.35.3", # renovate: datasource=docker depName=docker.io/library/kubectl
+    "v1.33.10", # renovate: datasource=github-releases depName=kubernetes/kubernetes
+    "v1.34.6", # renovate: datasource=github-releases depName=kubernetes/kubernetes
+    "v1.35.3", # renovate: datasource=github-releases depName=kubernetes/kubernetes
   ]
 }
 
