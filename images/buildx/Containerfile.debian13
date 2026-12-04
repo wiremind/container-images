@@ -11,12 +11,13 @@ ENV DEBCONF_NOWARNINGS="yes"
 
 SHELL ["/bin/bash", "-exo", "pipefail", "-c"]
 
+# jq: the gitlab-ci-common container-image-bake job reads the output of `buildx bake --print`.
 # hadolint ignore=DL3008
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=apt-cache-$TARGETARCH \
     --mount=type=cache,target=/var/lib/apt,sharing=locked,id=apt-lib-$TARGETARCH \
     <<-EOF
 apt-get update -o Acquire::Check-Valid-Until=false -q --snapshot=${DEBIAN_SNAPSHOT_VERSION}
-apt-get install -yq --no-install-recommends --snapshot=${DEBIAN_SNAPSHOT_VERSION} ca-certificates git
+apt-get install -yq --no-install-recommends --snapshot=${DEBIAN_SNAPSHOT_VERSION} ca-certificates git jq
 EOF
 
 ARG BUILDX_VERSION=v0.33.0
