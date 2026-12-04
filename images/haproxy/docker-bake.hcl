@@ -17,7 +17,7 @@ variable "DEBIAN_SNAPSHOT_VERSION" {
 }
 
 group "default" {
-  targets = ["debian13", "debian13-dhi", "debian13-gcr"]
+  targets = ["debian13", "debian13-gcr"]
 }
 
 target "debian13" {
@@ -29,19 +29,6 @@ target "debian13" {
   args       = {
     DEBIAN_SNAPSHOT_VERSION = "${DEBIAN_SNAPSHOT_VERSION}",
     UPSTREAM_TAG = "${v}-trixie",
-  }
-  platforms  = ["linux/amd64", "linux/arm64"]
-}
-
-target "debian13-dhi" {
-  name       = "debian13-dhi-${replace(v, ".", "-")}"
-  matrix     = { v = HAPROXY_VERSIONS }
-  context    = "."
-  dockerfile = "Containerfile.debian13-dhi"
-  tags       = ["${REGISTRY}/haproxy:${v}-debian13-dhi"]
-  args       = {
-    DEBIAN_SNAPSHOT_VERSION = "${DEBIAN_SNAPSHOT_VERSION}",
-    UPSTREAM_TAG = "${v}-debian13",
   }
   platforms  = ["linux/amd64", "linux/arm64"]
 }
