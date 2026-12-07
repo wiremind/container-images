@@ -36,6 +36,14 @@
       "automerge": true
     },
     {
+      "description": "The buildx image follows the latest buildx release. A new release only adds a tag: gitlab-ci-common moves to it in its own merge request.",
+      "matchFileNames": ["images/buildx/docker-bake.hcl"],
+      "matchDepNames": ["docker/buildx"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "enabled": true,
+      "automerge": true
+    },
+    {
       "description": "nginx-vts-exporter follows the latest nginx stable branch. nginx stable branches have an even minor version.",
       "matchFileNames": ["images/nginx-vts-exporter/**"],
       "matchDepNames": ["docker.io/nginxinc/nginx-unprivileged"],
