@@ -30,6 +30,11 @@
       "enabled": false
     },
     {
+      "description": "Without separate minor and patch updates, Renovate offers only the latest minor, which the rule above disables: a patch update never comes.",
+      "matchFileNames": ["**/docker-bake.hcl"],
+      "separateMinorPatch": true
+    },
+    {
       "description": "Automerge patch updates for docker-bake.hcl",
       "matchFileNames": ["**/docker-bake.hcl"],
       "matchUpdateTypes": ["patch"],
@@ -47,6 +52,14 @@
       "matchDepNames": ["docker.io/nginxinc/nginx-unprivileged"],
       "matchUpdateTypes": ["minor"],
       "enabled": true
+    },
+    {
+      "description": "curl-jq follows the latest curl release. Its consumers pin a tag, so a new release only adds a tag.",
+      "matchFileNames": ["images/curl-jq/docker-bake.hcl"],
+      "matchDepNames": ["docker.io/curlimages/curl"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "enabled": true,
+      "automerge": true
     },
     {
       "description": "A PostgreSQL minor release moves the second number of the cnpg-pgmq base tag (17.12 to 17.13), which docker versioning calls minor. A human merges it, because the DEBIAN_SNAPSHOT_VERSION often needs a bump in the same PR.",

@@ -7,11 +7,10 @@ variable "DEBIAN_SNAPSHOT_VERSION" {
   default = "20260409T082340Z"
 }
 
-// kubectl versions (e.g., "v1.34.3", "v1.35.0")
+// kubectl versions: the Kubernetes minor version of the clusters. Renovate updates the patch versions.
 variable "DEBIAN_VERSIONS" {
   default = [
-    "v1.34.6",
-    "v1.35.3"
+    "v1.36.7", # renovate: datasource=github-releases depName=kubernetes/kubernetes
   ]
 }
 

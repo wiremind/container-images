@@ -8,8 +8,8 @@ ENV DEBCONF_NOWARNINGS="yes"
 USER root
 SHELL ["/bin/bash", "-exo", "pipefail", "-c"]
 
-# Default is overridden by docker-bake.hcl
-ARG UPSTREAM_TAG=v1.35.0
+# docker-bake.hcl sets the version.
+ARG UPSTREAM_TAG
 ARG TARGETARCH
 ARG DEBIAN_SNAPSHOT_VERSION="20260409T082340Z"
 
