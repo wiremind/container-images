@@ -10,18 +10,18 @@ Custom container images built and maintained by Wiremind, published to GitHub Co
 | **nginx-vts-exporter** | Nginx with VTS (Virtual host Traffic Status) module | `ghcr.io/wiremind/nginx-vts-exporter` |
 | **kubectl** | Kubectl CLI | `ghcr.io/wiremind/kubectl` |
 | **buildx** | Docker Buildx CLI | `ghcr.io/wiremind/buildx` |
-| **gentoo-stage3** | Gentoo stage3 base image | `ghcr.io/wiremind/gentoo-stage3` |
 | **curl-jq** | curl image with jq | `ghcr.io/wiremind/curl-jq` |
 | **cnpg-pgmq** | CloudNativePG PostgreSQL with pgmq and pg_partman | `ghcr.io/wiremind/cnpg-pgmq` |
+| **uv-helm** | uv, Helm and yq | `ghcr.io/wiremind/uv-helm` |
 
 ## Usage
 
 ```bash
 # Pull an image
-docker pull ghcr.io/wiremind/haproxy:3.3.1-debian13
+docker pull ghcr.io/wiremind/haproxy:3.0.32-debian13
 
 # Use in Dockerfile
-FROM ghcr.io/wiremind/haproxy:3.3.1-debian13
+FROM ghcr.io/wiremind/haproxy:3.0.32-debian13
 ```
 
 ## Project Structure
