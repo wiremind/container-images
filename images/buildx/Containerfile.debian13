@@ -20,7 +20,8 @@ apt-get update -o Acquire::Check-Valid-Until=false -q --snapshot=${DEBIAN_SNAPSH
 apt-get install -yq --no-install-recommends --snapshot=${DEBIAN_SNAPSHOT_VERSION} ca-certificates git jq
 EOF
 
-ARG BUILDX_VERSION=v0.33.0
+# docker-bake.hcl sets the version.
+ARG BUILDX_VERSION
 ENV BINARY="buildx-${BUILDX_VERSION}.${TARGETOS}-${TARGETARCH}"
 
 ADD --chmod=0755 https://github.com/docker/buildx/releases/download/${BUILDX_VERSION}/${BINARY} /usr/local/bin/buildx
