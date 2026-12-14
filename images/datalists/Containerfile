@@ -10,6 +10,8 @@
 # - as/16276/ipv4-aggregated.txt, ipv6-aggregated.txt: the prefixes OVHcloud
 #   announces
 # - useragent/ia.lst: the User-Agents of the AI crawlers
+# - ip-blocklist/consolidated.lst: the addresses to deny, IPv4, from 11
+#   public threat feeds (blocklist.py)
 # - geolite2/GeoLite2-{ASN,City,Country}.mmdb: MaxMind's GeoLite2 databases
 # - metrics.prom: the date of the lists, for Prometheus
 # The text lists hold one entry per line, with `#` comments: HAProxy loads
@@ -56,12 +58,29 @@ ADD --chmod=u=rwX,go=rX \
     --checksum=sha256:${GEOLITE2_COUNTRY_CHECKSUM} \
     https://github.com/P3TERX/GeoLite.mmdb/releases/download/${GEOLITE2_COUNTRY_VERSION}/GeoLite2-Country.mmdb /geolite2/
 
+# The IP blocklist: 11 feeds in 3 formats, merged into the fewest CIDRs. A
+# script and not an ADD per feed: one feed that is down must not fail the
+# build, and HAProxy reads neither the address ranges nor the JSON two of
+# them publish. Only the list leaves this stage.
+FROM docker.io/library/python:3.14-alpine@sha256:612257d84643cd0004760235eac1b33ca0b4b7d45910a9644033020e9a316487 AS blocklist
+
+# No bytecode: nothing to keep here
+ENV PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /src
+COPY blocklist.py test_blocklist.py ./
+
+# The tests fake every download: they need no network
+RUN python -m unittest
+
+# docker-bake.hcl never takes this stage from the build cache: each build
+# downloads the feeds again. The build fails under 9 feeds out of 11, or
+# under 50000 CIDRs.
+RUN python blocklist.py --out /ip-blocklist/consolidated.lst
+
 # The check of the unpinned lists: the final image copies metrics.prom from
 # here, so this stage always runs. busybox for its shell and grep only.
 FROM docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec AS check
-
-# The commit date of the image's directory in CI (bake.yml), now otherwise.
-ARG SOURCE_DATE_EPOCH
 
 # A list must not be empty, and every line of an IP list is a comment or a
 # CIDR: an HTML error page, a moved file or a new format fails the build,
@@ -70,9 +89,10 @@ WORKDIR /lists
 RUN --mount=type=bind,from=cloudflare,source=/cloudflare,target=/lists/cloudflare \
     --mount=type=bind,from=ovh,source=/as,target=/lists/as \
     --mount=type=bind,from=useragent,source=/useragent,target=/lists/useragent \
+    --mount=type=bind,from=blocklist,source=/ip-blocklist,target=/lists/ip-blocklist \
     <<EORUN
 set -eu
-ip_lists="cloudflare/ips-v4 cloudflare/ips-v6 as/16276/ipv4-aggregated.txt as/16276/ipv6-aggregated.txt"
+ip_lists="cloudflare/ips-v4 cloudflare/ips-v6 as/16276/ipv4-aggregated.txt as/16276/ipv6-aggregated.txt ip-blocklist/consolidated.lst"
 for list in ${ip_lists} useragent/ia.lst; do
     if ! grep -qvE '^(#.*)?$' "${list}"; then
         echo "${list}: no entry"
@@ -91,11 +111,12 @@ if grep -n '[<>]' useragent/ia.lst; then
 fi
 
 # HAProxy serves this file as is: an alert on its date says when a running
-# pod has old lists.
+# pod has old lists. The date of this build, which has just downloaded them,
+# not SOURCE_DATE_EPOCH: a build of an old commit has today's lists.
 cat > /metrics.prom <<EOF
 # HELP datalists_build_timestamp_seconds When the lists of this image were downloaded.
 # TYPE datalists_build_timestamp_seconds gauge
-datalists_build_timestamp_seconds ${SOURCE_DATE_EPOCH:-$(date +%s)}
+datalists_build_timestamp_seconds $(date +%s)
 EOF
 chmod 644 /metrics.prom
 EORUN
@@ -113,4 +134,5 @@ COPY --link --from=cloudflare /cloudflare/ /cloudflare/
 COPY --link --from=useragent /useragent/ /useragent/
 COPY --link --from=ovh /as/ /as/
 COPY --link --from=geolite2 /geolite2/ /geolite2/
+COPY --link --from=blocklist /ip-blocklist/ /ip-blocklist/
 COPY --link --from=check /metrics.prom /metrics.prom
