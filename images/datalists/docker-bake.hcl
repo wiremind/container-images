@@ -37,4 +37,8 @@ target "datalists" {
     GEOLITE2_COUNTRY_CHECKSUM = GEOLITE2.country.checksum
   }
   platforms = ["linux/amd64", "linux/arm64"]
+  // The IP blocklist has no version and its download is a RUN: from the build
+  // cache it would be the list of the first build, forever. check: its date
+  // is the date of the build.
+  no-cache-filter = ["blocklist", "check"]
 }
