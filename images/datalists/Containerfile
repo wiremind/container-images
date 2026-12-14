@@ -70,13 +70,12 @@ ENV PYTHONDONTWRITEBYTECODE=1
 WORKDIR /src
 COPY blocklist.py test_blocklist.py ./
 
-# The tests fake every download: they need no network
-RUN python -m unittest
-
-# docker-bake.hcl never takes this stage from the build cache: each build
-# downloads the feeds again. The build fails under 9 feeds out of 11, or
+# The tests first: they fake every download and need no network. Then the
+# feeds. docker-bake.hcl never takes this stage from the build cache: each
+# build downloads them again. The build fails under 9 feeds out of 11, or
 # under 50000 CIDRs.
-RUN python blocklist.py --out /ip-blocklist/consolidated.lst
+RUN python -m unittest \
+    && python blocklist.py --out /ip-blocklist/consolidated.lst
 
 # The check of the unpinned lists: the final image copies metrics.prom from
 # here, so this stage always runs. busybox for its shell and grep only.
