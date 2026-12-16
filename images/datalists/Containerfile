@@ -25,8 +25,8 @@
 FROM scratch AS cloudflare
 ADD --chmod=u=rwX,go=rX https://www.cloudflare.com/ips-v4 https://www.cloudflare.com/ips-v6 /cloudflare/
 
-# ipverse publishes the prefixes of each AS, from the BGP tables, daily.
-# Not pinned, like Cloudflare's.
+# AS16276 is OVH. ipverse publishes the prefixes of each AS, from the BGP
+# tables, daily. Not pinned, like Cloudflare's.
 FROM scratch AS ovh
 ADD --chmod=u=rwX,go=rX \
     https://raw.githubusercontent.com/ipverse/as-ip-blocks/master/as/16276/ipv4-aggregated.txt \
