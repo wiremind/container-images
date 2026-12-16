@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":semanticCommits", "helpers:pinGitHubActionDigests"],
   "labels": ["dependencies"],
+  "prConcurrentLimit": 20,
   "packageRules": [
     {
       "matchManagers": ["github-actions"],
@@ -93,7 +94,20 @@
       "commitMessagePrefix": "deps(datalists):",
       "minimumReleaseAge": null,
       "schedule": ["at any time"],
-      "automerge": true
+      "automerge": true,
+      "prPriority": 10
+    },
+    {
+      "description": "datalists digest in the haproxy and spoa-bouncer Containerfiles: each datalists build gives a new digest, and this update is what rebuilds the two images with the new lists. It merges itself, first and with no wait: nobody has to remember it. One PR for the two files.",
+      "matchManagers": ["dockerfile"],
+      "matchDepNames": ["ghcr.io/wiremind/datalists"],
+      "matchUpdateTypes": ["digest"],
+      "groupName": "datalists",
+      "commitMessagePrefix": "deps(datalists):",
+      "minimumReleaseAge": null,
+      "schedule": ["at any time"],
+      "automerge": true,
+      "prPriority": 10
     }
   ],
   "customManagers": [
