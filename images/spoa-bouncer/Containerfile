@@ -8,7 +8,7 @@ ARG UPSTREAM_TAG=v0.4.1
 
 # GeoLite2 (images/datalists): this digest, which Renovate moves, sets the
 # databases the image ships.
-FROM ghcr.io/wiremind/datalists:latest@sha256:4221005555fb711c0c4d2a0a7e0a487e496e328db886565a6b7a424eaa1eb15f AS lists
+FROM ghcr.io/wiremind/datalists:latest@sha256:394e0ddb7a86bf13b05b557ad654ea4bbf382a85acbd20817cea452052800c3a AS lists
 
 FROM ghcr.io/crowdsecurity/spoa-bouncer:${UPSTREAM_TAG}
 
