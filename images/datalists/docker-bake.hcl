@@ -10,11 +10,11 @@ variable "REGISTRY" {
 variable "GEOLITE2" {
   default = {
     # renovate: datasource=github-release-attachments depName=P3TERX/GeoLite.mmdb
-    asn = { version = "2026.12.16", checksum = "f539e23a2dfedeecfafe85b188fe22e647352dd3760f469d709f3ce2e7f2ea8e" }
+    asn = { version = "2026.12.19", checksum = "db30ca4668ceedfa6801c8df1423a28d85426c6f11fbf5fda92cbfdcf12308c7" }
     # renovate: datasource=github-release-attachments depName=P3TERX/GeoLite.mmdb
-    city = { version = "2026.12.16", checksum = "d9255ecc72a1b13d0f0f416e15ce3c8b82207cfdb5a3d8ae81aa0fa1af22f02a" }
+    city = { version = "2026.12.19", checksum = "df31cb440ed13ce2c080d1f84193013c2bce96164e8433a729fa01bb9d1cd147" }
     # renovate: datasource=github-release-attachments depName=P3TERX/GeoLite.mmdb
-    country = { version = "2026.12.16", checksum = "9b4005b7b5ffc2d5dc30cf61cac28785b84190b187cc5236052b0c7fbb29947c" }
+    country = { version = "2026.12.19", checksum = "de67280f64400fb01000c536aa32a0df09c97430b8e3bd13a7611c0d0bbb5fbd" }
   }
 }
 
