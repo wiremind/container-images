@@ -4,11 +4,6 @@
 # Final image only needs glibc (from distroless base) + HAProxy binary + Lua modules
 
 ARG BASE=gcr.io/distroless/base-debian13:nonroot@sha256:fb282f8ed3057f71dbfe3ea0f5fa7e961415dafe4761c23948a9d4628c6166fe
-
-# The lists HAProxy reads at start (images/datalists): this digest, which
-# Renovate moves, sets the lists the image ships.
-FROM ghcr.io/wiremind/datalists:latest@sha256:394e0ddb7a86bf13b05b557ad654ea4bbf382a85acbd20817cea452052800c3a AS lists
-
 FROM dhi.io/debian-base:trixie-dev AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -115,13 +110,6 @@ EOF
 
 USER haproxy
 WORKDIR /var/lib/haproxy
-
-# HAProxy must load every list, as its own user: a list it refuses fails the
-# build, not a pod. -dW: a warning fails it too.
-RUN --mount=type=bind,source=lists-check.cfg,target=/tmp/lists-check.cfg \
-    --mount=type=bind,from=lists,target=/data/lists \
-    ["/usr/sbin/haproxy", "-dW", "-c", "-f", "/tmp/lists-check.cfg"]
-
 ENTRYPOINT ["/usr/sbin/haproxy"]
 CMD ["-db", "-f", "/etc/haproxy"]
 VOLUME ["/etc/haproxy"]
@@ -136,8 +124,3 @@ STOPSIGNAL SIGUSR1
 # 8443: default HTTPS port
 # 9101: default Prometheus metrics port
 EXPOSE 1936/tcp 8080/tcp 8443/tcp 9101/tcp
-
-# Last: the lists change every 3 days, the layers above do not. Under
-# /data/lists, root's, read-only: a pod needs no Internet access to start.
-# GeoLite2 ships with its reader, the SPOA bouncer (images/spoa-bouncer).
-COPY --link --exclude=geolite2 --from=lists / /data/lists/
