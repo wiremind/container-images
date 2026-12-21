@@ -6,7 +6,7 @@ variable "REGISTRY" {
 // - minor: a new extension
 // - patch: a bug fix, a security update, a dependency bump
 variable "IMAGE_VERSION" {
-  default = "1.0.0"
+  default = "1.0.1"
 }
 
 variable "PG_MAJOR_VERSIONS" {
@@ -22,13 +22,13 @@ variable "UPSTREAM_TAGS" {
   }
 }
 
-// pg_partman Debian package version per PostgreSQL major. PostgreSQL 17 takes
-// 5.2.4-1 from Debian trixie, which matches the Patroni source. PostgreSQL 18
-// takes 5.5.0 from PGDG, because Debian trixie packages pg_partman for 17 only.
+// pg_partman PGDG package version per PostgreSQL major. 5.5.1 is the first release
+// whose background worker runs on PostgreSQL 17.12 / 18.7 and later
+// (pgpartman/pg_partman#891). Existing clusters need `ALTER EXTENSION pg_partman UPDATE`.
 variable "PARTMAN_VERSIONS" {
   default = {
-    "17" = "5.2.4-1"
-    "18" = "5.5.0-1.pgdg13+1"
+    "17" = "5.5.1-1.pgdg13+1"
+    "18" = "5.5.1-1.pgdg13+1"
   }
 }
 

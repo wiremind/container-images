@@ -13,8 +13,6 @@ Custom container images built and maintained by Wiremind, published to GitHub Co
 | **curl-jq** | curl image with jq | `ghcr.io/wiremind/curl-jq` |
 | **cnpg-pgmq** | CloudNativePG PostgreSQL with pgmq and pg_partman | `ghcr.io/wiremind/cnpg-pgmq` |
 | **uv-helm** | uv, Helm and yq | `ghcr.io/wiremind/uv-helm` |
-| **spoa-bouncer** | CrowdSec SPOA bouncer for HAProxy, with the GeoLite2 databases from `datalists` | `ghcr.io/wiremind/spoa-bouncer` |
-| **datalists** | IP lists, IP blocklist and GeoLite2 databases for HAProxy and the CrowdSec SPOA bouncer, data only | `ghcr.io/wiremind/datalists` |
 
 ## Usage
 
@@ -80,23 +78,6 @@ FROM ghcr.io/wiremind/haproxy:3.0.32-debian13
    ```
 
 4. Push to `main` - CI will automatically build and push all versions.
-
-## datalists: lists that refresh themselves
-
-`datalists` holds the lists HAProxy and the CrowdSec SPOA bouncer read at start, so a pod needs no Internet access to start. The header of [its Containerfile](images/datalists/Containerfile) lists the files.
-
-- It is tagged `latest` only. Whoever uses it pins the digest (`ghcr.io/wiremind/datalists:latest@sha256:...`), and Renovate moves that digest.
-- Two images copy it: `haproxy` (`debian13-gcr` only) ships the lists under `/data/lists`, without GeoLite2, and `spoa-bouncer` ships GeoLite2 under `/var/lib/crowdsec/data`. A new `datalists` digest rebuilds both: Renovate opens that update and merges it itself.
-- Only GeoLite2 is pinned, in [`docker-bake.hcl`](images/datalists/docker-bake.hcl). P3TERX publishes a release every 3 days, and Renovate merges each one. That merge rebuilds the image, which also fetches the current Cloudflare, OVHcloud and AI crawler lists.
-- The IP blocklist merges 11 public threat feeds. [`blocklist.py`](images/datalists/blocklist.py) builds it in a build stage: to add or remove a feed, change its `FEEDS` list. One feed that is down is a warning. Under 9 feeds out of 11, or under 50000 CIDRs, the build fails.
-- The build fails when a list is empty or holds something else than its entries, so a broken list never reaches an image.
-- `metrics.prom` holds `datalists_build_timestamp_seconds`, the date of the build that downloaded the lists. The lists of an image are never newer than that: an alert on this date says when a pod runs old ones.
-
-P3TERX deletes a release about 6 days after it. If Renovate stops for longer, the pinned release is gone: the build fails with a 404 and Renovate can no longer update it. The images already pushed keep working. To repair, set the three entries of `GEOLITE2` in `docker-bake.hcl` to the newest release, with the checksums this command prints:
-
-```bash
-gh api repos/P3TERX/GeoLite.mmdb/releases/latest --jq '.tag_name, (.assets[] | .name + " " + .digest)'
-```
 
 ## Local Development
 

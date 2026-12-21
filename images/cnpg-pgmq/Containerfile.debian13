@@ -45,14 +45,10 @@ SHELL ["/bin/bash", "-exo", "pipefail", "-c"]
 
 ARG TARGETARCH
 ARG PG_MAJOR=17
-ARG PARTMAN_VERSION=5.2.4-1
+ARG PARTMAN_VERSION=5.5.1-1.pgdg13+1
 ARG DEBIAN_SNAPSHOT_VERSION="20261113T022716Z"
 
-# docker-bake.hcl pins pg_partman per PostgreSQL major, and the two majors carry
-# different versions on purpose. PostgreSQL 17 takes 5.2.4-1 from Debian trixie,
-# which is the version the Patroni source runs, so a CNPG bootstrap import needs
-# no extension update. PostgreSQL 18 takes 5.5.0 from PGDG, because Debian trixie
-# packages pg_partman for PostgreSQL 17 only.
+# docker-bake.hcl pins pg_partman per PostgreSQL major, from PGDG.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=apt-cache-$TARGETARCH --mount=type=cache,target=/var/lib/apt,sharing=locked,id=apt-lib-$TARGETARCH <<-APT
 apt-get update -o Acquire::Check-Valid-Until=false -q --snapshot=${DEBIAN_SNAPSHOT_VERSION}
 apt-get install -yq --no-install-recommends --snapshot=${DEBIAN_SNAPSHOT_VERSION} \
