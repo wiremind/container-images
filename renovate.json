@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":semanticCommits", "helpers:pinGitHubActionDigests"],
   "labels": ["dependencies"],
+  "prConcurrentLimit": 20,
   "packageRules": [
     {
       "matchManagers": ["github-actions"],
@@ -76,6 +77,37 @@
       "enabled": true,
       "automerge": false,
       "groupName": "cnpg-pgmq PostgreSQL"
+    },
+    {
+      "description": "GeoLite2 databases of datalists: P3TERX publishes a release every 3 days and deletes it about 6 days later, so every release merges itself, with no wait. The version is a date: a new month is a minor update and a new year a major one. One PR for the three files. This update is also what rebuilds the image and refreshes its unpinned lists.",
+      "matchFileNames": ["images/datalists/docker-bake.hcl"],
+      "matchDepNames": ["P3TERX/GeoLite.mmdb"],
+      "separateMinorPatch": false
+    },
+    {
+      "description": "GeoLite2 databases of datalists, continued: a rule cannot hold both separateMinorPatch and matchUpdateTypes.",
+      "matchFileNames": ["images/datalists/docker-bake.hcl"],
+      "matchDepNames": ["P3TERX/GeoLite.mmdb"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "enabled": true,
+      "groupName": "GeoLite2",
+      "commitMessagePrefix": "deps(datalists):",
+      "minimumReleaseAge": null,
+      "schedule": ["at any time"],
+      "automerge": true,
+      "prPriority": 10
+    },
+    {
+      "description": "datalists digest in the haproxy and spoa-bouncer Containerfiles: each datalists build gives a new digest, and this update is what rebuilds the two images with the new lists. It merges itself, first and with no wait: nobody has to remember it. One PR for the two files.",
+      "matchManagers": ["dockerfile"],
+      "matchDepNames": ["ghcr.io/wiremind/datalists"],
+      "matchUpdateTypes": ["digest"],
+      "groupName": "datalists",
+      "commitMessagePrefix": "deps(datalists):",
+      "minimumReleaseAge": null,
+      "schedule": ["at any time"],
+      "automerge": true,
+      "prPriority": 10
     }
   ],
   "customManagers": [
@@ -116,6 +148,16 @@
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Update a file of a GitHub release and its sha256 in docker-bake.hcl files: a renovate comment, then a line with version = \"...\" and checksum = \"...\".",
+      "managerFilePatterns": ["/(^|/)docker-bake\\.hcl$/"],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=github-release-attachments\\s+depName=(?<depName>[^\\s]+)\\s*\\n[^\\n]*?version\\s*=\\s*\"(?<currentValue>[^\"]+)\"[^\\n]*?checksum\\s*=\\s*\"(?<currentDigest>[0-9a-f]{64})\""
+      ],
+      "datasourceTemplate": "github-release-attachments",
+      "versioningTemplate": "loose"
     }
   ]
 }
