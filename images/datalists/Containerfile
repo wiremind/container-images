@@ -1,0 +1,137 @@
+# syntax=docker.io/docker/dockerfile:1
+
+# The lists HAProxy and the CrowdSec SPOA bouncer read at start, for an image
+# to copy (images/haproxy) or for a pod to mount: data only, on scratch, with
+# no shell and nothing to run. A pod that has them needs no Internet access to
+# start.
+#
+# Contract: the lists at the image's root, root's, world-readable:
+# - cloudflare/ips-v4, cloudflare/ips-v6: Cloudflare's IP ranges
+# - as/16276/ipv4-aggregated.txt, ipv6-aggregated.txt: the prefixes OVHcloud
+#   announces
+# - useragent/ia.lst: the User-Agents of the AI crawlers
+# - ip-blocklist/consolidated.lst: the addresses to deny, IPv4, from 11
+#   public threat feeds (blocklist.py)
+# - geolite2/GeoLite2-{ASN,City,Country}.mmdb: MaxMind's GeoLite2 databases
+# - metrics.prom: the date of the lists, for Prometheus
+# The text lists hold one entry per line, with `#` comments: HAProxy loads
+# them with `-f`.
+
+# An ADD from a URL gives the file to root with mode 0600: --chmod opens it to
+# HAProxy's user. Symbolic, not 644: the mode also goes to the folders ADD
+# creates, and a folder needs its x bit.
+
+# Cloudflare's ranges have no version: each build fetches the current ones.
+FROM scratch AS cloudflare
+ADD --chmod=u=rwX,go=rX https://www.cloudflare.com/ips-v4 https://www.cloudflare.com/ips-v6 /cloudflare/
+
+# AS16276 is OVH. ipverse publishes the prefixes of each AS, from the BGP
+# tables, daily. Not pinned, like Cloudflare's.
+FROM scratch AS ovh
+ADD --chmod=u=rwX,go=rX \
+    https://raw.githubusercontent.com/ipverse/as-ip-blocks/master/as/16276/ipv4-aggregated.txt \
+    https://raw.githubusercontent.com/ipverse/as-ip-blocks/master/as/16276/ipv6-aggregated.txt \
+    /as/16276/
+
+# Not pinned either.
+FROM scratch AS useragent
+ADD --chmod=u=rwX,go=rX https://raw.githubusercontent.com/ai-robots-txt/ai.robots.txt/refs/heads/main/haproxy-block-ai-bots.txt /useragent/ia.lst
+
+# GeoLite2 as P3TERX republishes it: a release every 3 days. --checksum pins
+# each file, and Renovate moves the release and the checksums
+# (docker-bake.hcl). These pins are what rebuilds the image, so they also
+# refresh the lists above.
+FROM scratch AS geolite2
+ARG GEOLITE2_ASN_VERSION
+ARG GEOLITE2_ASN_CHECKSUM
+ARG GEOLITE2_CITY_VERSION
+ARG GEOLITE2_CITY_CHECKSUM
+ARG GEOLITE2_COUNTRY_VERSION
+ARG GEOLITE2_COUNTRY_CHECKSUM
+ADD --chmod=u=rwX,go=rX \
+    --checksum=sha256:${GEOLITE2_ASN_CHECKSUM} \
+    https://github.com/P3TERX/GeoLite.mmdb/releases/download/${GEOLITE2_ASN_VERSION}/GeoLite2-ASN.mmdb /geolite2/
+ADD --chmod=u=rwX,go=rX \
+    --checksum=sha256:${GEOLITE2_CITY_CHECKSUM} \
+    https://github.com/P3TERX/GeoLite.mmdb/releases/download/${GEOLITE2_CITY_VERSION}/GeoLite2-City.mmdb /geolite2/
+ADD --chmod=u=rwX,go=rX \
+    --checksum=sha256:${GEOLITE2_COUNTRY_CHECKSUM} \
+    https://github.com/P3TERX/GeoLite.mmdb/releases/download/${GEOLITE2_COUNTRY_VERSION}/GeoLite2-Country.mmdb /geolite2/
+
+# The IP blocklist: 11 feeds in 3 formats, merged into the fewest CIDRs. A
+# script and not an ADD per feed: one feed that is down must not fail the
+# build, and HAProxy reads neither the address ranges nor the JSON two of
+# them publish. Only the list leaves this stage.
+FROM docker.io/library/python:3.14-alpine@sha256:612257d84643cd0004760235eac1b33ca0b4b7d45910a9644033020e9a316487 AS blocklist
+
+# No bytecode: nothing to keep here
+ENV PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /src
+COPY blocklist.py test_blocklist.py ./
+
+# The tests first: they fake every download and need no network. Then the
+# feeds. docker-bake.hcl never takes this stage from the build cache: each
+# build downloads them again. The build fails under 9 feeds out of 11, or
+# under 50000 CIDRs.
+RUN python -m unittest \
+    && python blocklist.py --out /ip-blocklist/consolidated.lst
+
+# The check of the unpinned lists: the final image copies metrics.prom from
+# here, so this stage always runs. busybox for its shell and grep only.
+FROM docker.io/library/busybox:1.37@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec AS check
+
+# A list must not be empty, and every line of an IP list is a comment or a
+# CIDR: an HTML error page, a moved file or a new format fails the build,
+# before an image is pushed.
+WORKDIR /lists
+RUN --mount=type=bind,from=cloudflare,source=/cloudflare,target=/lists/cloudflare \
+    --mount=type=bind,from=ovh,source=/as,target=/lists/as \
+    --mount=type=bind,from=useragent,source=/useragent,target=/lists/useragent \
+    --mount=type=bind,from=blocklist,source=/ip-blocklist,target=/lists/ip-blocklist \
+    <<EORUN
+set -eu
+ip_lists="cloudflare/ips-v4 cloudflare/ips-v6 as/16276/ipv4-aggregated.txt as/16276/ipv6-aggregated.txt ip-blocklist/consolidated.lst"
+for list in ${ip_lists} useragent/ia.lst; do
+    if ! grep -qvE '^(#.*)?$' "${list}"; then
+        echo "${list}: no entry"
+        exit 1
+    fi
+done
+for list in ${ip_lists}; do
+    if grep -nvxE '(#.*)?|[0-9a-fA-F.:]+/[0-9]{1,3}' "${list}"; then
+        echo "${list}: the lines above are not a CIDR"
+        exit 1
+    fi
+done
+if grep -n '[<>]' useragent/ia.lst; then
+    echo "useragent/ia.lst: the lines above look like HTML"
+    exit 1
+fi
+
+# HAProxy serves this file as is: an alert on its date says when a running
+# pod has old lists. The date of this build, which has just downloaded them,
+# not SOURCE_DATE_EPOCH: a build of an old commit has today's lists.
+cat > /metrics.prom <<EOF
+# HELP datalists_build_timestamp_seconds When the lists of this image were downloaded.
+# TYPE datalists_build_timestamp_seconds gauge
+datalists_build_timestamp_seconds $(date +%s)
+EOF
+chmod 644 /metrics.prom
+EORUN
+
+FROM scratch
+
+# hadolint ignore=DL3050
+LABEL \
+    org.opencontainers.image.title="datalists" \
+    org.opencontainers.image.description="IP lists and GeoLite2 databases for HAProxy and the CrowdSec SPOA bouncer" \
+    org.opencontainers.image.source="https://github.com/wiremind/container-images"
+
+# One layer per source, the one that changes least first.
+COPY --link --from=cloudflare /cloudflare/ /cloudflare/
+COPY --link --from=useragent /useragent/ /useragent/
+COPY --link --from=ovh /as/ /as/
+COPY --link --from=geolite2 /geolite2/ /geolite2/
+COPY --link --from=blocklist /ip-blocklist/ /ip-blocklist/
+COPY --link --from=check /metrics.prom /metrics.prom
