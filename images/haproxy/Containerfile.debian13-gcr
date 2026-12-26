@@ -7,7 +7,7 @@ ARG BASE=gcr.io/distroless/base-debian13:nonroot@sha256:fb282f8ed3057f71dbfe3ea0
 
 # The lists HAProxy reads at start (images/datalists): this digest, which
 # Renovate moves, sets the lists the image ships.
-FROM ghcr.io/wiremind/datalists:latest@sha256:d55b865c7655e0770f35545161ce2b0f0420089c4c2c9b6cb25c7b2f39fa1c68 AS lists
+FROM ghcr.io/wiremind/datalists:latest@sha256:59f6c770acfd3998cd75591fcfbf7d408530af2581fa69a76e4eaa4634353039 AS lists
 
 FROM dhi.io/debian-base:trixie-dev AS builder
 
