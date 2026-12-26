@@ -8,7 +8,7 @@ variable "HAPROXY_VERSIONS" {
   default = [
     "2.8.33", # renovate: datasource=docker depName=docker.io/library/haproxy
     "3.0.32", # renovate: datasource=docker depName=docker.io/library/haproxy
-    "3.2.28", # renovate: datasource=docker depName=docker.io/library/haproxy
+    "3.2.29", # renovate: datasource=docker depName=docker.io/library/haproxy
   ]
 }
 
