@@ -4,7 +4,7 @@ variable "REGISTRY" {
 
 // curl versions (see https://hub.docker.com/r/curlimages/curl/tags)
 variable "CURL_VERSION" {
-  default = "8.20.0"  # renovate: datasource=docker depName=docker.io/curlimages/curl
+  default = "8.24.0"  # renovate: datasource=docker depName=docker.io/curlimages/curl
 }
 
 // jq version (see https://pkgs.alpinelinux.org/packages?name=jq&branch=edge&repo=&arch=&origin=&flagged=&maintainer=)
