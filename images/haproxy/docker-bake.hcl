@@ -6,7 +6,7 @@ variable "REGISTRY" {
 // The haproxy-ingress chart decides the HAProxy branch: keep the next LTS branch built before a chart update needs it.
 variable "HAPROXY_VERSIONS" {
   default = [
-    "2.8.33", # renovate: datasource=docker depName=docker.io/library/haproxy
+    "2.8.34", # renovate: datasource=docker depName=docker.io/library/haproxy
     "3.0.32", # renovate: datasource=docker depName=docker.io/library/haproxy
     "3.2.28", # renovate: datasource=docker depName=docker.io/library/haproxy
   ]
