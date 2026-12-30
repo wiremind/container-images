@@ -10,7 +10,7 @@ variable "IMAGE_VERSION" {
 }
 
 variable "PG_MAJOR_VERSIONS" {
-  default = ["17", "18"]
+  default = ["17", "18", "19"]
 }
 
 // Base image tag per PostgreSQL major. Keep these equal to CNPG_STANDARD_IMAGES
@@ -19,6 +19,7 @@ variable "UPSTREAM_TAGS" {
   default = {
     "17" = "17.12-system-trixie" # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
     "18" = "18.7-system-trixie" # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
+    "19" = "19.0-system-trixie" # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
   }
 }
 
@@ -29,6 +30,7 @@ variable "PARTMAN_VERSIONS" {
   default = {
     "17" = "5.5.1-1.pgdg13+1"
     "18" = "5.5.1-1.pgdg13+1"
+    "19" = "5.5.1-1.pgdg13+1"
   }
 }
 
